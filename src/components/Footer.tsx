@@ -1,171 +1,212 @@
 import React from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { 
-  Linkedin, 
-  Twitter, 
-  Github, 
-  Mail,
-  ArrowUp
-} from 'lucide-react';
-import { services } from '@/data/servicesData';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useServices } from '@/hooks/useBackendData';
 
-const Footer = () => {
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+const fallbackFooterServices = [
+  { _id: 'web-development', title: 'Web Development' },
+  { _id: 'mobile-development', title: 'Mobile Development' },
+  { _id: 'cloud-solutions', title: 'Cloud Solutions' },
+  { _id: 'data-analytics', title: 'Data Analytics' },
+  { _id: 'cybersecurity', title: 'Cybersecurity' },
+  { _id: 'digital-transformation', title: 'Digital Transformation' },
+];
+
+const Footer: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHome = location.pathname === '/';
+  const { data: apiServices } = useServices();
+
+  const footerServices =
+    apiServices && apiServices.length > 0 ? apiServices : fallbackFooterServices;
+
+  const handleSectionLink = (sectionId: string) => {
+    if (isHome) {
+      if (sectionId === 'top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else {
+      navigate(sectionId === 'top' ? '/' : `/#${sectionId}`);
+    }
   };
-
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    element?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const quickLinks = [
-    { label: 'Home', id: 'hero' },
-    { label: 'About', id: 'about' },
-    { label: 'Services', id: 'services' },
-    { label: 'Contact', id: 'contact' },
-  ];
-
-  const socialLinks = [
-    { icon: Linkedin, href: '#', label: 'LinkedIn' },
-    { icon: Twitter, href: '#', label: 'Twitter' },
-    { icon: Github, href: '#', label: 'GitHub' },
-    { icon: Mail, href: 'mailto:trinextgen@gmail.com', label: 'Email' },
-  ];
 
   return (
-    <footer className="bg-card border-t border-border">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Main Footer Content */}
-        <div className="py-10 sm:py-12 md:py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-          {/* Company Info */}
-          <div className="sm:col-span-2 lg:col-span-1">
-            <div className="mb-4 sm:mb-6">
-              <h3 className="text-xl sm:text-2xl font-bold text-primary mb-3 sm:mb-4">
-                TriNextGen
-              </h3>
-              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Building the future of software with innovative solutions that transform businesses 
-                and accelerate digital growth.
-              </p>
+    <footer className="bg-primary-dark text-off-white pt-section-sm lg:pt-section-lg border-t border-border-dark overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-page-margin-mobile md:px-gutter-xl lg:px-page-margin">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-xl pb-gutter-2xl border-b border-border-dark">
+          {/* Brand Column */}
+          <div className="lg:col-span-4 flex flex-col gap-gutter-md">
+            <div className="flex items-center gap-gutter-sm">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 28 28"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <rect x="2" y="4" width="24" height="3" fill="#FFFFFF" />
+                <rect x="8" y="12.5" width="18" height="3" fill="#245BDB" />
+                <rect x="14" y="21" width="12" height="3" fill="#13A8C7" />
+                <rect x="2" y="12.5" width="3" height="11.5" fill="#FFFFFF" />
+              </svg>
+              <span className="font-display text-headline-sm font-bold text-off-white">
+                TRINEXTGEN
+              </span>
             </div>
-            
-            {/* Social Links */}
-            <div className="flex space-x-3 sm:space-x-4">
-              {socialLinks.map((social) => {
-                const IconComponent = social.icon;
-                return (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    aria-label={social.label}
-                    className="w-9 h-9 sm:w-10 sm:h-10 bg-secondary hover:bg-primary hover:text-primary-foreground rounded-full flex items-center justify-center transition-smooth group"
-                  >
-                    <IconComponent className="w-4 h-4 sm:w-5 sm:h-5 group-hover:scale-110 transition-transform" />
-                  </a>
-                );
-              })}
+            <p className="font-body text-body-md text-muted-text max-w-xs">
+              Engineering the Future. Intelligent software, AI architectures, and scalable digital platforms.
+            </p>
+            <div className="flex flex-col gap-gutter-xs pt-gutter-sm">
+              <a
+                href="mailto:trinextgen@gmail.com"
+                className="font-body text-body-sm text-off-white hover:text-cyan transition-colors duration-state-change ease-state-change"
+              >
+                trinextgen@gmail.com
+              </a>
+              <a
+                href="tel:+916263716688"
+                className="font-label text-label-sm text-muted-text hover:text-cyan tabular-nums transition-colors duration-state-change ease-state-change"
+              >
+                +91 62637 16688
+              </a>
+              <span className="font-label text-label-sm text-muted-text">
+                Raipur, Chhattisgarh, IN
+              </span>
             </div>
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h4 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Quick Links</h4>
-            <ul className="space-y-2 sm:space-y-3">
-              {quickLinks.map((link) => (
-                <li key={link.id}>
-                  <button
-                    onClick={() => scrollToSection(link.id)}
-                    className="text-sm sm:text-base text-muted-foreground hover:text-primary transition-smooth hover:translate-x-1 transform inline-block"
-                  >
-                    {link.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {/* Navigation Links */}
+          <div className="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <span className="font-label text-label-sm text-cyan uppercase mb-gutter-xs">
+              Navigation
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSectionLink('top')}
+              className="text-left font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Home
+            </button>
+            <Link
+              to="/services"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Services
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleSectionLink('solutions')}
+              className="text-left font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Solutions
+            </button>
+            <Link
+              to="/projects"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Projects
+            </Link>
+            <Link
+              to="/about"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              About
+            </Link>
+            <Link
+              to="/careers"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Careers
+            </Link>
+            <Link
+              to="/contact"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Contact
+            </Link>
           </div>
 
-          {/* Services */}
-          <div>
-            <h4 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Services</h4>
-            <ul className="space-y-2 sm:space-y-3">
-              {services.map((service, index) => (
-                <li key={index}>
-                  <button
-                    onClick={() => scrollToSection('services')}
-                    className="text-sm sm:text-base text-muted-foreground hover:text-primary transition-smooth hover:translate-x-1 transform inline-block text-left"
-                  >
-                    {service.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {/* Live Backend Capabilities Links */}
+          <div className="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <span className="font-label text-label-sm text-cyan uppercase mb-gutter-xs">
+              Services
+            </span>
+            {footerServices.map((service) => (
+              <Link
+                key={service._id}
+                to={`/services/${service._id}`}
+                className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+              >
+                {service.title}
+              </Link>
+            ))}
           </div>
 
-          {/* Contact Info */}
-          <div>
-            <h4 className="font-semibold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Get In Touch</h4>
-            <div className="space-y-2 sm:space-y-3">
-              <div>
-                <p className="text-muted-foreground text-xs sm:text-sm mb-1">Email</p>
-                <a 
-                  href="mailto:trinextgen@gmail.com" 
-                  className="text-sm sm:text-base text-primary hover:underline font-medium break-words"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  trinextgen@gmail.com
-                </a>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs sm:text-sm mb-1">Phone</p>
-                <a 
-                  href="tel:+916263716688" 
-                  className="text-sm sm:text-base text-primary hover:underline font-medium"
-                >
-                  +91 62637 16688
-                </a>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs sm:text-sm mb-1">Office</p>
-                <p className="text-sm sm:text-base text-foreground font-medium">Raipur, CG</p>
-              </div>
-            </div>
+          {/* Connect */}
+          <div className="lg:col-span-2 flex flex-col gap-gutter-sm">
+            <span className="font-label text-label-sm text-cyan uppercase mb-gutter-xs">
+              Connect
+            </span>
+            <a
+              href="https://www.linkedin.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              LinkedIn ↗
+            </a>
+            <a
+              href="https://github.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              GitHub ↗
+            </a>
+            <a
+              href="https://x.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-body text-body-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              X / Twitter ↗
+            </a>
           </div>
         </div>
 
-        <Separator className="my-6 sm:my-8" />
-
-        {/* Bottom Footer */}
-        <div className="py-6 sm:py-8 flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
-          <div className="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-4 md:space-x-6 text-center sm:text-left">
-            <p className="text-muted-foreground text-xs sm:text-sm">
-              © 2025 TriNextGen. All rights reserved.
-            </p>
-            <div className="flex flex-wrap justify-center sm:justify-start gap-3 sm:gap-4 md:gap-6">
-              <button className="text-muted-foreground hover:text-primary text-xs sm:text-sm transition-smooth">
-                Privacy Policy
-              </button>
-              <button className="text-muted-foreground hover:text-primary text-xs sm:text-sm transition-smooth">
-                Terms of Service
-              </button>
-              <button className="text-muted-foreground hover:text-primary text-xs sm:text-sm transition-smooth">
-                Cookie Policy
-              </button>
-            </div>
+        {/* Legal Row */}
+        <div className="py-gutter-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md">
+          <span className="font-label text-label-sm text-muted-text">
+            Copyright © {new Date().getFullYear()} TRINEXTGEN. All rights reserved.
+          </span>
+          <div className="flex items-center gap-gutter-lg">
+            <Link
+              to="/contact"
+              className="font-label text-label-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              to="/contact"
+              className="font-label text-label-sm text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
+            >
+              Terms &amp; Conditions
+            </Link>
           </div>
+        </div>
 
-          {/* Back to Top */}
-          <button
-            onClick={scrollToTop}
-            className="group flex items-center space-x-2 text-muted-foreground hover:text-primary transition-smooth"
-          >
-            <span className="text-xs sm:text-sm font-medium">Back to Top</span>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-secondary group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center transition-smooth">
-              <ArrowUp className="w-3 h-3 sm:w-4 sm:h-4 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
-          </button>
+        {/* Oversized Brand Wordmark */}
+        <div className="pt-gutter-md pb-gutter-sm select-none" aria-hidden="true">
+          <div className="font-display font-bold text-display-xl-mobile md:text-display-xl text-secondary-dark tracking-tight text-center uppercase">
+            TRINEXTGEN
+          </div>
         </div>
       </div>
     </footer>

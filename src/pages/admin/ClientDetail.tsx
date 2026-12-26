@@ -1224,22 +1224,15 @@ const compressPaymentScreenshot = async (file: File): Promise<string | null> => 
           <form onSubmit={handleAddPayment} className="space-y-4 py-4">
             <div className="space-y-2">
               <label className="text-sm font-semibold">Select Project</label>
-             <Select
-  value={paymentForm.projectId}
-  onValueChange={(val) => setPaymentForm({ ...paymentForm, projectId: val })}
->
-  <SelectTrigger className={paymentForm.projectId ? "" : "border-red-500"}>
-    <SelectValue placeholder="Select a project (recommended)" />
-  </SelectTrigger>
-  <SelectContent>
-    <SelectItem value="">General (No project)</SelectItem>
-    {projects.map(p => (
-      <SelectItem key={p._id} value={p._id}>{p.title}</SelectItem>
-    ))}
-  </SelectContent>
-</Select>
-                <SelectTrigger><SelectValue placeholder="Select a project..." /></SelectTrigger>
+              <Select
+                value={paymentForm.projectId}
+                onValueChange={(val) => setPaymentForm({ ...paymentForm, projectId: val })}
+              >
+                <SelectTrigger className={paymentForm.projectId ? "" : "border-red-500"}>
+                  <SelectValue placeholder="Select a project (recommended)" />
+                </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="">General (No project)</SelectItem>
                   {projects.map(p => (
                     <SelectItem key={p._id} value={p._id}>{p.title}</SelectItem>
                   ))}

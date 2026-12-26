@@ -1,310 +1,438 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, Building, Users, Briefcase, Mail, Phone, MapPin } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { services } from '@/data/servicesData';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useServices } from '@/hooks/useBackendData';
 
-const HoverDropdown = ({
-  label,
-  children,
-  href,
-}: {
-  label: string;
-  children: React.ReactNode;
-  href: string;
-}) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+const fallbackMegaMenuServices = [
+  { _id: 'web-development', title: 'Web Development' },
+  { _id: 'mobile-development', title: 'Mobile Development' },
+  { _id: 'cloud-solutions', title: 'Cloud Solutions' },
+  { _id: 'data-analytics', title: 'Data Analytics' },
+  { _id: 'cybersecurity', title: 'Cybersecurity' },
+  { _id: 'digital-transformation', title: 'Digital Transformation' },
+];
 
-  const handleOpen = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setIsOpen(true);
-  };
-
-  const handleClose = () => {
-    timeoutRef.current = setTimeout(() => setIsOpen(false), 100);
-  };
-
-  return (
-    <DropdownMenu open={isOpen} onOpenChange={setIsOpen} modal={false}>
-      <div onMouseEnter={handleOpen} onMouseLeave={handleClose}>
-        <DropdownMenuTrigger asChild>
-          <Link to={href} className="text-foreground hover:text-primary transition-smooth px-3 py-2 text-sm font-medium relative group flex items-center">
-            {label}
-            <ChevronDown className="w-4 h-4 ml-1 group-hover:rotate-180 transition-transform" />
-          </Link>
-        </DropdownMenuTrigger>
-        {children}
-      </div>
-    </DropdownMenu>
-  );
-};
-
-const Navbar = () => {
+const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isServicesOpen, setIsServicesOpen] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { data: apiServices } = useServices();
+
+  const isHome = location.pathname === '/';
+  const menuServices =
+    apiServices && apiServices.length > 0 ? apiServices : fallbackMegaMenuServices;
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+    const updateHeader = () => {
+      setIsScrolled(window.scrollY > 40);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
+    return () => window.removeEventListener('scroll', updateHeader);
   }, []);
 
-  // Allow background scrolling when mobile menu is open for better UX
+  useEffect(() => {
+    setIsServicesOpen(false);
+    setIsMobileOpen(false);
+  }, [location.pathname, location.hash]);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    element?.scrollIntoView({ behavior: 'smooth' });
-    setIsMobileMenuOpen(false);
-  };
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
+        setIsServicesOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsServicesOpen(false);
+        setIsMobileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
-  const location = useLocation();
-  const isHome = location.pathname === '/';
+  useEffect(() => {
+    document.body.style.overflow = isMobileOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobileOpen]);
 
-  // Function to handle "Talk to us" button click
-  const handleTalkToUs = () => {
-    // If we're on the home page, scroll to contact section
+  const navigateToSection = (sectionId: string) => {
+    setIsServicesOpen(false);
+    setIsMobileOpen(false);
     if (isHome) {
-      scrollToSection('contact');
+      if (sectionId === 'top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
     } else {
-      // If we're on another page, navigate to home and then scroll to contact
-      window.location.href = '/#contact';
+      navigate(sectionId === 'top' ? '/' : `/#${sectionId}`);
     }
   };
 
-  const navItems = [
-    { label: 'Home', id: 'hero', href: '/' },
-    { label: 'Projects', id: 'projects', href: '/projects' },
-  ];
-
-  const resolveHref = (label: string, href: string, id: string) => {
-    if (label === 'About') return '/about';
-    if (label === 'Services') return '/services';
-    if (label === 'Projects') return '/projects';
-    return `${href}#${id}`;
+  const handleLetsTalk = () => {
+    setIsServicesOpen(false);
+    setIsMobileOpen(false);
+    if (isHome) {
+      navigateToSection('contact');
+    } else {
+      navigate('/contact');
+    }
   };
 
+  const solidHeader = !isHome || isScrolled || isServicesOpen;
+
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-smooth border-b border-gray-400 `}
-        
-    >
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16 md:h-16">
-          {/* Logo */}
-          <div className="flex-shrink-0">
+    <>
+      <header
+        ref={headerRef}
+        id="site-header"
+        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-state-change ease-state-change border-b ${
+          solidHeader
+            ? 'bg-primary-dark border-border-dark'
+            : 'bg-gradient-to-b from-black/55 to-transparent border-transparent'
+        }`}
+      >
+        <div className="max-w-[1440px] mx-auto px-page-margin-mobile md:px-gutter-xl lg:px-page-margin h-20 flex items-center justify-between gap-gutter-lg">
+          {/* LEFT: Brand Wordmark + Custom Symbol */}
+          <Link
+            to="/"
+            onClick={() => {
+              if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-gutter-sm group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan"
+          >
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 28 28"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <rect x="2" y="4" width="24" height="3" fill="#FFFFFF" />
+              <rect x="8" y="12.5" width="18" height="3" fill="#245BDB" />
+              <rect x="14" y="21" width="12" height="3" fill="#13A8C7" />
+              <rect x="2" y="12.5" width="3" height="11.5" fill="#FFFFFF" />
+            </svg>
+            <span className="font-display text-title-lg tracking-tight text-off-white font-bold">
+              TRINEXTGEN
+            </span>
+          </Link>
+
+          {/* CENTER: Primary Navigation */}
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-gutter-xl">
             <Link
               to="/"
-              className="flex items-center space-x-2 text-xl md:text-2xl font-bold text-primary hover:scale-105 transition-smooth"
+              aria-current={isHome ? 'page' : undefined}
+              onClick={() => {
+                if (isHome) window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`nav-link-underline font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                isHome ? 'text-off-white' : 'text-muted-text hover:text-off-white'
+              }`}
             >
-              <img src="/logo9.png" alt="TriNextGen Logo" className="h-10 w-auto md:h-14" />
-              {/* <span>TriNextGen</span> */}
+              Home
             </Link>
-          </div>
 
-          {/* Right side of Navbar */}
-          <div className="hidden md:flex items-center space-x-4">
-            {/* Desktop Navigation */}
-            <div className="flex items-baseline space-x-4">
-              {navItems.map((item) => {
-                const isSectionOnly = item.label === 'Home' || item.label === 'Contact';
-                if (isHome && isSectionOnly) {
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => scrollToSection(item.id)}
-                      className="text-foreground hover:text-primary transition-smooth px-3 py-2 text-sm font-medium relative group"
-                    >
-                      {item.label}
-                      <span className="absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
-                    </button>
-                  );
-                }
-                return (
-                  <Link
-                    key={item.id}
-                    to={resolveHref(item.label, item.href, item.id)}
-                    className="text-foreground hover:text-primary transition-smooth px-3 py-2 text-sm font-medium relative group"
-                  >
-                    {item.label}
-                    <span className="absolute bottom-0 left-0 w-full h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></span>
-                  </Link>
-                );
-              })}
-              {/* About Dropdown */}
-              <HoverDropdown label="About" href="/about">
-                <DropdownMenuContent align="start" className="bg-background/80 backdrop-blur-md border-border w-48 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
-                  <DropdownMenuItem asChild>
-                    <Link to="/about" className="flex items-center cursor-pointer">
-                      <Building className="w-4 h-4 mr-2" />
-                      Our Company
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <button
-                      onClick={() => isHome ? scrollToSection('about') : window.location.href = '/#about'}
-                      className="w-full flex items-center cursor-pointer"
-                    >
-                      <Users className="w-4 h-4 mr-2" />
-                      Meet The Team
-                    </button>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/about" className="font-semibold cursor-pointer">
-                      Learn More
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </HoverDropdown>
-
-              {/* Services Dropdown */}
-              <HoverDropdown label="Services" href="/services">
-                <DropdownMenuContent align="start" className="bg-background/80 backdrop-blur-md border-border w-56 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
-                  {services.map((service) => (
-                    <DropdownMenuItem key={service.title} asChild>
-                      <Link to={service.path} className="flex items-center cursor-pointer">
-                        <service.icon className="w-4 h-4 mr-2" />
-                        {service.title}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/services" className="font-semibold cursor-pointer">
-                      View All Services
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </HoverDropdown>
-
-              {/* Careers Dropdown */}
-              <HoverDropdown label="Careers" href="/careers">
-                <DropdownMenuContent align="start" className="bg-background/80 backdrop-blur-md border-border w-48 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
-                  <DropdownMenuItem asChild>
-                    <Link to="/careers" className="flex items-center cursor-pointer">
-                      <Briefcase className="w-4 h-4 mr-2" />
-                      Open Positions
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </HoverDropdown>
-
-              {/* Contact Dropdown */}
-              <HoverDropdown label="Contact" href="/contact">
-                <DropdownMenuContent align="start" className="bg-background/80 backdrop-blur-md border-border w-48 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
-                  <DropdownMenuItem asChild>
-                    <a href="mailto:trinextgen@gmail.com" className="flex items-center cursor-pointer" target="_blank" rel="noopener noreferrer">
-                      <Mail className="w-4 h-4 mr-2" />
-                      Email Us
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a href="tel:+916263716688" className="flex items-center cursor-pointer">
-                      <Phone className="w-4 h-4 mr-2" />
-                      Call Us
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </HoverDropdown>
+            {/* Services Mega Menu Trigger */}
+            <div className="relative">
+              <button
+                id="services-menu-btn"
+                type="button"
+                aria-expanded={isServicesOpen}
+                aria-controls="services-mega-menu"
+                aria-current={location.pathname.startsWith('/services') ? 'page' : undefined}
+                onClick={() => setIsServicesOpen((prev) => !prev)}
+                className={`nav-link-underline inline-flex items-center gap-gutter-xs font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                  location.pathname.startsWith('/services') || isServicesOpen
+                    ? 'text-off-white'
+                    : 'text-muted-text hover:text-off-white'
+                }`}
+              >
+                <span>Services</span>
+                <span
+                  className={`material-symbols-outlined text-body-sm transition-transform duration-state-change ease-state-change ${
+                    isServicesOpen ? 'rotate-180 text-cyan' : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  expand_more
+                </span>
+              </button>
             </div>
 
-            {/* Theme Toggle and CTA Button */}
-            <Button onClick={handleTalkToUs}>
-              Talk to us
-            </Button>
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="h-11 w-11 p-0 hover:bg-secondary/60 active:scale-95 transition-all duration-200"
-              aria-label="Toggle mobile menu"
+            <button
+              type="button"
+              onClick={() => navigateToSection('solutions')}
+              className="nav-link-underline font-label text-label-lg text-muted-text hover:text-off-white transition-colors duration-state-change ease-state-change"
             >
-              {isMobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-            </Button>
+              Solutions
+            </button>
+
+            <Link
+              to="/projects"
+              aria-current={location.pathname === '/projects' ? 'page' : undefined}
+              className={`nav-link-underline font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                location.pathname === '/projects'
+                  ? 'text-off-white'
+                  : 'text-muted-text hover:text-off-white'
+              }`}
+            >
+              Projects
+            </Link>
+
+            <Link
+              to="/about"
+              aria-current={location.pathname === '/about' ? 'page' : undefined}
+              className={`nav-link-underline font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                location.pathname === '/about'
+                  ? 'text-off-white'
+                  : 'text-muted-text hover:text-off-white'
+              }`}
+            >
+              About
+            </Link>
+
+            <Link
+              to="/careers"
+              aria-current={location.pathname === '/careers' ? 'page' : undefined}
+              className={`nav-link-underline font-label text-label-lg transition-colors duration-state-change ease-state-change ${
+                location.pathname === '/careers'
+                  ? 'text-off-white'
+                  : 'text-muted-text hover:text-off-white'
+              }`}
+            >
+              Careers
+            </Link>
+          </nav>
+
+          {/* RIGHT: Let's Talk CTA & Mobile Drawer Toggle */}
+          <div className="flex items-center gap-gutter-md">
+            <button
+              type="button"
+              onClick={handleLetsTalk}
+              data-component-id="button-with-icon"
+              data-component-type="button"
+              data-component-variant="with-icon"
+              className="hidden sm:inline-flex group items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-electric-blue text-on-electric-blue rounded-xs border border-electric-blue font-headline transition-colors duration-state-change ease-state-change hover:bg-off-white hover:text-primary-dark hover:border-off-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            >
+              <span data-design-text-token="label-lg" className="font-headline text-label-lg">
+                Let&#39;s Talk
+              </span>
+              <span
+                className="material-symbols-outlined text-body-md transition-transform duration-state-change ease-state-change group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              >
+                north_east
+              </span>
+            </button>
+
+            <button
+              id="mobile-menu-open"
+              data-component-id="button-icon"
+              data-component-type="button"
+              data-component-variant="icon"
+              type="button"
+              aria-label="Open navigation menu"
+              aria-expanded={isMobileOpen}
+              aria-controls="mobile-drawer"
+              onClick={() => setIsMobileOpen(true)}
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 bg-secondary-dark text-off-white border border-border-dark rounded-xs transition-colors duration-state-change ease-state-change hover:border-cyan hover:text-cyan"
+            >
+              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                menu
+              </span>
+            </button>
           </div>
         </div>
 
-        {/* Mobile Navigation */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden absolute left-15 right-2 top-16 bg-background/98 backdrop-blur-2xl border border-border shadow-2xl z-40 max-h-80 overflow-y-auto animate-in slide-in-from-top duration-300 rounded-lg transform-gpu" style={{ willChange: 'transform' }}>
-            <div className="px-3 py-3 space-y-1">
-              {navItems.map((item) => {
-                const isSectionOnly = item.label === 'Home' || item.label === 'Contact';
-                if (isHome && isSectionOnly) {
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => scrollToSection(item.id)}
-                      className="block px-3 py-3 text-base font-medium text-foreground hover:text-primary hover:bg-secondary/60 transition-all duration-200 w-full text-left rounded-md active:bg-secondary/80 active:scale-[0.98]"
-                    >
-                      {item.label}
-                    </button>
-                  );
-                }
-                return (
-                  <Link
-                    key={item.id}
-                    to={resolveHref(item.label, item.href, item.id)}
-                    className="block px-3 py-3 text-base font-medium text-foreground hover:text-primary hover:bg-secondary/60 transition-all duration-200 w-full text-left rounded-md active:bg-secondary/80 active:scale-[0.98]"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-              {/* Mobile Menu Links for other items */}
-              <Link to="/about" className="block px-4 py-3 text-base font-medium text-foreground hover:text-primary hover:bg-secondary/50 transition-smooth w-full text-left rounded-md active:bg-secondary" onClick={() => setIsMobileMenuOpen(false)}>About</Link>
-              <Link to="/services" className="block px-4 py-3 text-base font-medium text-foreground hover:text-primary hover:bg-secondary/50 transition-smooth w-full text-left rounded-md active:bg-secondary" onClick={() => setIsMobileMenuOpen(false)}>Services</Link>
-              {/* Mobile Services Links */}
-              {/* <div className="px-3 py-1.5 text-sm font-medium text-foreground">Services</div>
-              <div className="pl-4 space-y-0.5">
-                {services.map((service) => (
-                  <Link key={service.path} to={service.path} className="block px-3 py-1 text-xs font-medium text-muted-foreground hover:text-primary hover:bg-secondary transition-smooth w-full text-left rounded" onClick={() => setIsMobileMenuOpen(false)}>
-                    {service.title}
-                  </Link>
-                ))}
-              </div> */}
-              <Link
-                to="/careers"
-                className="block px-3 py-3 text-base font-medium text-foreground hover:text-primary hover:bg-secondary/60 transition-all duration-200 w-full text-left rounded-md active:bg-secondary/80 active:scale-[0.98]"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Careers
-              </Link>
-              <button onClick={() => { scrollToSection('contact'); setIsMobileMenuOpen(false); }} className="block px-3 py-3 text-base font-medium text-foreground hover:text-primary hover:bg-secondary/60 transition-all duration-200 w-full text-left rounded-md active:bg-secondary/80 active:scale-[0.98]">Contact</button>
-              <div className="mt-4 pt-4 border-t border-border space-y-3">
-                {/* <div className="px-4">
-                  <ThemeToggle />
-                </div> */}
-                <div className="px-4">
-                  <Button
-                    onClick={() => (isHome ? scrollToSection('contact') : setIsMobileMenuOpen(false))}
-                    className="w-full bg-primary hover:bg-primary-dark text-base py-3 font-semibold shadow-lg hover:shadow-xl transition-all duration-200 active:scale-[0.98]"
-                  >
-                    Get Started
-                  </Button>
+        {/* SERVICES MEGA MENU (LIVE FROM BACKEND) */}
+        {isServicesOpen && (
+          <div
+            id="services-mega-menu"
+            className="bg-secondary-dark border-t border-b border-border-dark"
+          >
+            <div className="max-w-[1440px] mx-auto px-page-margin py-gutter-2xl grid grid-cols-12 gap-gutter-xl">
+              <div className="col-span-4 border-r border-border-dark pr-gutter-xl flex flex-col justify-between gap-gutter-lg">
+                <div className="flex flex-col gap-gutter-sm">
+                  <span className="font-label text-label-md text-cyan uppercase">
+                    01 // Engineering Capabilities
+                  </span>
+                  <h3 className="font-headline text-headline-sm text-off-white text-balance">
+                    Technology, engineering and intelligence working together.
+                  </h3>
+                  <p className="font-body text-body-sm text-muted-text text-pretty">
+                    Explore our live service catalog across web, mobile, cloud, analytics, cybersecurity, and digital transformation.
+                  </p>
                 </div>
+                <Link
+                  to="/services"
+                  onClick={() => setIsServicesOpen(false)}
+                  className="inline-flex items-center gap-gutter-xs font-headline text-label-lg text-off-white hover:text-cyan transition-colors duration-state-change ease-state-change"
+                >
+                  <span>View All {menuServices.length} Services</span>
+                  <span className="material-symbols-outlined text-body-md" aria-hidden="true">
+                    north_east
+                  </span>
+                </Link>
+              </div>
+              <div className="col-span-8 grid grid-cols-2 gap-x-gutter-xl gap-y-gutter-md">
+                {menuServices.map((service, idx) => {
+                  const num = String(idx + 1).padStart(2, '0');
+                  return (
+                    <Link
+                      key={service._id}
+                      to={`/services/${service._id}`}
+                      onClick={() => setIsServicesOpen(false)}
+                      className="group flex items-baseline justify-between py-gutter-sm border-b border-border-dark hover:border-cyan transition-colors duration-state-change ease-state-change"
+                    >
+                      <span className="font-headline text-body-md text-off-white group-hover:text-cyan">
+                        {num} — {service.title}
+                      </span>
+                      <span
+                        className="material-symbols-outlined text-body-sm text-muted-text group-hover:text-cyan"
+                        aria-hidden="true"
+                      >
+                        north_east
+                      </span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           </div>
         )}
-      </div>
-    </nav>
+      </header>
+
+      {/* MOBILE NAVIGATION DRAWER */}
+      {isMobileOpen && (
+        <div
+          id="mobile-drawer"
+          className="fixed inset-0 z-50 bg-primary-dark flex flex-col justify-between p-page-margin-mobile overflow-y-auto"
+        >
+          <div className="flex items-center justify-between h-20 border-b border-border-dark shrink-0">
+            <Link
+              to="/"
+              onClick={() => setIsMobileOpen(false)}
+              className="flex items-center gap-gutter-sm"
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 28 28"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <rect x="2" y="4" width="24" height="3" fill="#FFFFFF" />
+                <rect x="8" y="12.5" width="18" height="3" fill="#245BDB" />
+                <rect x="14" y="21" width="12" height="3" fill="#13A8C7" />
+                <rect x="2" y="12.5" width="3" height="11.5" fill="#FFFFFF" />
+              </svg>
+              <span className="font-display text-title-lg font-bold text-off-white">
+                TRINEXTGEN
+              </span>
+            </Link>
+            <button
+              id="mobile-menu-close"
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setIsMobileOpen(false)}
+              className="inline-flex items-center justify-center w-11 h-11 bg-secondary-dark text-off-white border border-border-dark rounded-xs hover:border-cyan hover:text-cyan"
+            >
+              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                close
+              </span>
+            </button>
+          </div>
+
+          <nav aria-label="Mobile" className="flex flex-col gap-gutter-lg py-gutter-xl">
+            <Link
+              to="/"
+              onClick={() => setIsMobileOpen(false)}
+              className={`font-headline text-headline-lg-mobile ${
+                isHome ? 'text-cyan' : 'text-off-white hover:text-cyan'
+              }`}
+            >
+              Home
+            </Link>
+            <Link
+              to="/services"
+              onClick={() => setIsMobileOpen(false)}
+              className={`font-headline text-headline-lg-mobile ${
+                location.pathname.startsWith('/services')
+                  ? 'text-cyan'
+                  : 'text-off-white hover:text-cyan'
+              }`}
+            >
+              Services
+            </Link>
+            <button
+              type="button"
+              onClick={() => navigateToSection('solutions')}
+              className="text-left font-headline text-headline-lg-mobile text-off-white hover:text-cyan"
+            >
+              Solutions
+            </button>
+            <Link
+              to="/projects"
+              onClick={() => setIsMobileOpen(false)}
+              className={`font-headline text-headline-lg-mobile ${
+                location.pathname === '/projects' ? 'text-cyan' : 'text-off-white hover:text-cyan'
+              }`}
+            >
+              Projects
+            </Link>
+            <Link
+              to="/about"
+              onClick={() => setIsMobileOpen(false)}
+              className={`font-headline text-headline-lg-mobile ${
+                location.pathname === '/about' ? 'text-cyan' : 'text-off-white hover:text-cyan'
+              }`}
+            >
+              About
+            </Link>
+            <Link
+              to="/careers"
+              onClick={() => setIsMobileOpen(false)}
+              className={`font-headline text-headline-lg-mobile ${
+                location.pathname === '/careers' ? 'text-cyan' : 'text-off-white hover:text-cyan'
+              }`}
+            >
+              Careers
+            </Link>
+          </nav>
+
+          <div className="pt-gutter-lg border-t border-border-dark flex flex-col gap-gutter-md shrink-0">
+            <button
+              type="button"
+              onClick={handleLetsTalk}
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-electric-blue text-on-electric-blue rounded-xs font-headline text-label-lg hover:bg-off-white hover:text-primary-dark transition-colors duration-state-change ease-state-change"
+            >
+              <span>Let&#39;s Talk</span>
+              <span className="material-symbols-outlined text-body-md" aria-hidden="true">
+                north_east
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 

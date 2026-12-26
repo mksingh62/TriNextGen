@@ -137,10 +137,60 @@ export const adminApi = {
     });
   },
 };
+export interface ServiceItem {
+  _id: string;
+  title: string;
+  description: string;
+  features: string[];
+  icon: string;
+  color?: string;
+}
+
+export interface ProjectItem {
+  _id: string;
+  title: string;
+  description: string;
+  features?: string[];
+  techStack: string[];
+  category: 'Web' | 'Mobile' | 'Cloud';
+  icon?: string;
+  color?: string;
+  liveUrl?: string;
+  status?: 'Active' | 'Completed' | 'Draft';
+  createdAt?: string;
+}
+
+export interface CareerItem {
+  _id: string;
+  title: string;
+  location: string;
+  type: string;
+  level: string;
+  salary?: string;
+  tags: string[];
+  description: string;
+}
+
+export interface ServicesPageMeta {
+  badge?: string;
+  title?: string;
+  description?: string;
+  cta?: {
+    title?: string;
+    description?: string;
+    button1_text?: string;
+    button2_text?: string;
+  };
+}
+
+export const pagesApi = {
+  getPage: async (page: string): Promise<ServicesPageMeta> => {
+    return apiCall(`/api/pages/${page}`);
+  },
+};
+
 export const projectApi = {
-  getAllProjects: async () => {
-    const res = await fetch(`${API_BASE_URL}/api/projects`);
-    if (!res.ok) throw new Error("Failed to fetch projects");
-    return res.json();
+  getAllProjects: async (): Promise<ProjectItem[]> => {
+    return apiCall('/api/projects');
   },
 };
